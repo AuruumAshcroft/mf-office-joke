@@ -5,7 +5,7 @@
 // Writes the entry to $MAKEFUN_OUTPUT_DIR/entry.txt when set,
 // otherwise to /output/entry.txt.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ENTRY =
@@ -26,6 +26,14 @@ function main() {
   mkdirSync(outDir, { recursive: true });
   const outPath = join(outDir, "entry.txt");
   writeFileSync(outPath, text, "utf8");
+  // Verify the write landed intact: a partial or truncated write must
+  // fail loudly here instead of silently submitting a broken entry.
+  const written = readFileSync(outPath, "utf8");
+  if (written !== text) {
+    throw new Error(
+      `entry.txt verification failed: wrote ${text.length} chars, read back ${written.length}`,
+    );
+  }
   console.log(`wrote ${text.length} chars to ${outPath}`);
 }
 
